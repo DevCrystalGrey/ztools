@@ -1,3 +1,4 @@
+```bash
 #!/usr/bin/env bash
 # install.sh — ztools installer
 # Usage: sudo ./install.sh [uninstall|reinstall]
@@ -11,48 +12,55 @@ LIB="libs/zques_lib.sh"
 TOOLS=("tools/zques.sh" "tools/zmsgh.sh")
 TOOL_NAMES=("zques" "zmsgh")
 
-# ─── Must run as root ─────────────────────────────────────────────────────────
 if [[ $EUID -ne 0 ]]; then
   echo "Please run as root: sudo ./install.sh"
   exit 1
 fi
 
-# ─── Must run from repo root ──────────────────────────────────────────────────
 if [[ ! -f "$LIB" ]]; then
   echo "Error: Run this script from the root of the ztools repo." >&2
   exit 1
 fi
 
-# ─── Uninstall function ───────────────────────────────────────────────────────
 uninstall() {
   echo "Uninstalling ztools..."
+
   rm -f "$LIB_DIR/zques_lib.sh"
+
   for name in "${TOOL_NAMES[@]}"; do
     rm -f "$BIN_DIR/$name"
   done
+
   echo "✔ ztools has been removed."
 }
 
-# ─── Install function ─────────────────────────────────────────────────────────
 install() {
-  # Check zenity
+  echo "Checking dependencies..."
+
   if ! command -v zenity &>/dev/null; then
-    echo "Warning: 'zenity' is not installed."
-    echo "  sudo apt install zenity    (Debian/Ubuntu)"
-    echo "  sudo dnf install zenity    (Fedora/RHEL)"
+    echo "Warning: zenity is not installed."
+    echo "Install it using your distribution's package manager."
     echo ""
   fi
 
+  for src in "${TOOLS[@]}"; do
+    if [[ ! -f "$src" ]]; then
+      echo "Error: Missing tool: $src" >&2
+      exit 1
+    fi
+  done
+
+  mkdir -p "$LIB_DIR" "$BIN_DIR"
+
   echo "Installing library → $LIB_DIR/zques_lib.sh"
-  cp "$LIB" "$LIB_DIR/zques_lib.sh"
-  chmod 644 "$LIB_DIR/zques_lib.sh"
+  install -m 644 "$LIB" "$LIB_DIR/zques_lib.sh"
 
   for i in "${!TOOLS[@]}"; do
     src="${TOOLS[$i]}"
     name="${TOOL_NAMES[$i]}"
-    echo "Installing tool    → $BIN_DIR/$name"
-    cp "$src" "$BIN_DIR/$name"
-    chmod +x "$BIN_DIR/$name"
+
+    echo "Installing tool → $BIN_DIR/$name"
+    install -m 755 "$src" "$BIN_DIR/$name"
   done
 
   echo ""
@@ -61,11 +69,10 @@ install() {
   echo "  zques  – show a dialog locally"
   echo "  zmsgh  – send a dialog to a friend over SSH"
   echo ""
-  echo "To uninstall:  sudo ./install.sh uninstall"
-  echo "To reinstall:  sudo ./install.sh reinstall"
+  echo "To uninstall: sudo ./install.sh uninstall"
+  echo "To reinstall: sudo ./install.sh reinstall"
 }
 
-# ─── Dispatch ─────────────────────────────────────────────────────────────────
 case "${1:-}" in
   uninstall)
     uninstall
@@ -84,3 +91,4 @@ case "${1:-}" in
     exit 1
     ;;
 esac
+```
